@@ -1,0 +1,94 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sistema de Reservas Pro</title>
+<style>
+body{font-family:Arial,sans-serif;background:#eef3f8;margin:0}
+header{background:#1f3c88;color:#fff;padding:18px;text-align:center}
+.wrap{max-width:1200px;margin:20px auto;padding:16px}
+.cards{display:flex;gap:12px;flex-wrap:wrap}
+.card{background:#fff;padding:14px;border-radius:10px;flex:1;min-width:180px;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.panel{background:#fff;padding:18px;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.12);margin-top:16px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid textarea{grid-column:1/-1}
+input,select,textarea,button{padding:10px;border:1px solid #ccc;border-radius:6px;font-size:15px}
+button{background:#1f3c88;color:#fff;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin-top:15px}
+th,td{border:1px solid #ddd;padding:8px}
+th{background:#1f3c88;color:#fff}
+.badge{padding:3px 8px;border-radius:10px;color:#fff}
+.PRINCIPAL{background:green}.EXTERNA{background:orange}.SUPERIOR{background:royalblue}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><h1>🏛️ Sistema de Reservas</h1></header>
+<div class="wrap">
+<div class="cards">
+<div class="card"><b>Total</b><div id="tot">0</div></div>
+<div class="card"><b>Principal</b><div id="p">0</div></div>
+<div class="card"><b>Externa</b><div id="e">0</div></div>
+<div class="card"><b>Superior</b><div id="s">0</div></div>
+</div>
+
+<div class="panel">
+<h2>Nova Reserva</h2>
+<div class="grid">
+<input id="nome" placeholder="Nome">
+<input id="telefone" placeholder="Telefone">
+<input id="pessoas" type="number" placeholder="Pessoas">
+<input id="data" type="date">
+<input id="hora" type="time">
+<select id="salao">
+<option value="">Selecione o salão</option>
+<option>PRINCIPAL</option>
+<option>EXTERNA</option>
+<option>SUPERIOR</option>
+</select>
+<textarea id="obs" rows="3" placeholder="Observações"></textarea>
+</div>
+<button onclick="salvar()">Salvar Reserva</button>
+</div>
+
+<div class="panel">
+<input id="busca" placeholder="Pesquisar..." oninput="render()">
+<table>
+<thead><tr><th>Nome</th><th>Telefone</th><th>Data</th><th>Hora</th><th>Pessoas</th><th>Salão</th><th>Ações</th></tr></thead>
+<tbody id="tb"></tbody>
+</table>
+</div>
+</div>
+<script>
+let dados=JSON.parse(localStorage.getItem('reservasPro')||'[]'),edit=-1;
+function persist(){localStorage.setItem('reservasPro',JSON.stringify(dados))}
+function salvar(){
+ let r={nome:nome.value,telefone:telefone.value,pessoas:pessoas.value,data:data.value,hora:hora.value,salao:salao.value,obs:obs.value};
+ if(Object.values(r).some(v=>v==="")) return alert("Preencha todos os campos.");
+ if(dados.some((x,i)=>i!==edit&&x.data===r.data&&x.hora===r.hora&&x.salao===r.salao))
+   return alert("Já existe reserva nesse salão nesse horário.");
+ if(edit>=0){dados[edit]=r;edit=-1;} else dados.push(r);
+ persist();
+ ['nome','telefone','pessoas','data','hora','obs'].forEach(id=>document.getElementById(id).value='');
+ salao.value='';
+ render();
+}
+function render(){
+ let q=busca.value.toLowerCase();
+ tb.innerHTML='';
+ let c={PRINCIPAL:0,EXTERNA:0,SUPERIOR:0};
+ dados.forEach((r,i)=>{
+ c[r.salao]++; 
+ if(!(r.nome+r.telefone+r.salao).toLowerCase().includes(q))return;
+ tb.innerHTML+=`<tr><td>${r.nome}</td><td>${r.telefone}</td><td>${r.data}</td><td>${r.hora}</td><td>${r.pessoas}</td><td><span class="badge ${r.salao}">${r.salao}</span></td><td><button onclick="ed(${i})">Editar</button> <button onclick="rm(${i})">Excluir</button></td></tr>`;
+ });
+ tot.textContent=dados.length;p.textContent=c.PRINCIPAL;e.textContent=c.EXTERNA;s.textContent=c.SUPERIOR;
+}
+function ed(i){let r=dados[i];edit=i;nome.value=r.nome;telefone.value=r.telefone;pessoas.value=r.pessoas;data.value=r.data;hora.value=r.hora;salao.value=r.salao;obs.value=r.obs;}
+function rm(i){if(confirm('Excluir?')){dados.splice(i,1);persist();render();}}
+render();
+</script>
+</body>
+</html>
